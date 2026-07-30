@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEVA DOSYA / KABUL & İPTAL</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #3498db;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #34495e;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .hidden { display: none !important; }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            box-sizing: border-box;
+        }
+
+        .btn {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .btn:hover { opacity: 0.9; }
+        .btn-danger { background-color: var(--danger); }
+        .btn-success { background-color: var(--success); }
+        .btn-dark { background-color: var(--dark); }
+
+        .company-item {
+            background: white;
+            border-left: 5px solid var(--secondary);
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .company-item:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Modal / Detay Penceresi */
+        .modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+
+        .process-tag {
+            background: #eef2f5;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin-top: 5px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .dynamic-field {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>DEVA DOSYA / KABUL & İPTAL</h1>
+        <p>İşletme ve Süreç Yönetim Paneli</p>
+    </header>
+
+    <!-- Özel Gizli/Erişim Paneli (Link sonuna anahtar yazılınca görünür) -->
+    <div id="addCompanyPanel" class="card hidden">
+        <h2 id="formTitle">Yeni İşletme Ekle</h2>
+        <form id="companyForm">
+            <input type="hidden" id="editIndex">
+            
+            <div class="form-group">
+                <label>İşletme Adı (*):</label>
+                <input type="text" id="compName" required placeholder="İşletme adını girin">
+            </div>
+
+            <div class="form-group">
+                <label>Kazanan Kişi (Opsiyonel):</label>
+                <input type="text" id="winnerName" placeholder="Kazanan kişinin adı">
+            </div>
+
+            <div class="form-group">
+                <label>İşletme İletişim / Detay Bilgileri (Opsiyonel):</label>
+                <textarea id="compDetails" rows="3" placeholder="Telefon, Adres, Yetkili vb. tüm detaylar..."></textarea>
+            </div>
+
+            <hr>
+            <h3>Yapılan İşlemler ve Fiyatlar</h3>
+            <div id="processContainer"></div>
+            <button type="button" class="btn btn-dark" onclick="addProcessRow()">+ İşlem/Fiyat Ekle</button>
+
+            <hr>
+            <h3>Özel / Ek Özellikler</h3>
+            <div id="extraContainer"></div>
+            <button type="button" class="btn btn-dark" onclick="addExtraRow()">+ Ek Özellik Ekle</button>
+
+            <br><br>
+            <button type="submit" class="btn btn-success" style="width: 100%;">İşletmeyi Kaydet</button>
+        </form>
+    </div>
+
+    <!-- İşletme Listesi -->
+    <div class="card">
+        <h2>İşletmeler</h2>
+        <div id="companyList">
+            <!-- Dinamik doldurulacak -->
+        </div>
+    </div>
+</div>
+
+<!-- İşletme Detay Modal (Tıklayınca Açılır) -->
+<div id="detailModal" class="modal hidden">
+    <div class="modal-content">
+        <h2 id="modalTitle"></h2>
+        <p><strong>Kazanan Kişi:</strong> <span id="modalWinner"></span></p>
+        <p><strong>İşletme Detayları:</strong> <span id="modalInfo"></span></p>
+        
+        <hr>
+        <h3>Yapılan İşlemler</h3>
+        <div id="modalProcesses"></div>
+        <h4 style="text-align: right; color: var(--success);" id="modalTotalPrice"></h4>
+
+        <hr>
+        <h3>Ek Özellikler</h3>
+        <div id="modalExtras"></div>
+
+        <br>
+        <button class="btn btn-danger" onclick="closeModal()">Kapat</button>
+    </div>
+</div>
+
+<script>
+    const SECRET_KEY = "#4.5.0.9.7.2.0.2.4.7.0.0.2.2.4";
+    let companies = JSON.parse(localStorage.getItem('deva_companies')) || [];
+
+    // Hash kontrolü (Gizli link erişimi için)
+    function checkHash() {
+        const addPanel = document.getElementById('addCompanyPanel');
+        if (window.location.hash === SECRET_KEY) {
+            addPanel.classList.remove('hidden');
+        } else {
+            addPanel.classList.add('hidden');
+        }
+    }
+
+    window.addEventListener('hashchange', checkHash);
+    window.addEventListener('load', () => {
+        checkHash();
+        renderCompanies();
+    });
+
+    // Dinamik Satır Ekleme Fonksiyonları
+    function addProcessRow(name = '', price = '') {
+        const container = document.getElementById('processContainer');
+        const div = document.createElement('div');
+        div.className = 'dynamic-field';
+        div.innerHTML = `
+            <input type="text" placeholder="Yapılan İşlem" value="${name}" class="proc-name">
+            <input type="number" placeholder="Fiyat (TL)" value="${price}" class="proc-price">
+            <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">X</button>
+        `;
+        container.appendChild(div);
+    }
+
+    function addExtraRow(key = '', val = '') {
+        const container = document.getElementById('extraContainer');
+        const div = document.createElement('div');
+        div.className = 'dynamic-field';
+        div.innerHTML = `
+            <input type="text" placeholder="Özellik Adı (Örn: VIP Durum)" value="${key}" class="extra-key">
+            <input type="text" placeholder="Açıklama/Değer" value="${val}" class="extra-val">
+            <button type="button" class="btn btn-danger" onclick="this.parentElement.remove()">X</button>
+        `;
+        container.appendChild(div);
+    }
+
+    // Form Gönderimi (Ekleme / Güncelleme)
+    document.getElementById('companyForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const editIndex = document.getElementById('editIndex').value;
+        const name = document.getElementById('compName').value;
+        const winner = document.getElementById('winnerName').value || "Belirtilmedi";
+        const details = document.getElementById('compDetails').value || "Bilgi girilmedi";
+
+        // İşlemleri Topla
+        const procNames = document.querySelectorAll('.proc-name');
+        const procPrices = document.querySelectorAll('.proc-price');
+        let processes = [];
+        let totalPrice = 0;
+
+        procNames.forEach((input, index) => {
+            const pName = input.value.trim();
+            const pPrice = parseFloat(procPrices[index].value) || 0;
+            if(pName) {
+                processes.push({ name: pName, price: pPrice });
+                totalPrice += pPrice;
+            }
+        });
+
+        // Ek Özellikleri Topla
+        const extraKeys = document.querySelectorAll('.extra-key');
+        const extraVals = document.querySelectorAll('.extra-val');
+        let extras = [];
+
+        extraKeys.forEach((input, index) => {
+            const key = input.value.trim();
+            const val = extraVals[index].value.trim();
+            if(key) {
+                extras.push({ key: key, val: val });
+            }
+        });
+
+        const companyData = { name, winner, details, processes, totalPrice, extras };
+
+        if (editIndex === '') {
+            companies.push(companyData);
+        } else {
+            companies[editIndex] = companyData;
+            document.getElementById('editIndex').value = '';
+            document.getElementById('formTitle').innerText = 'Yeni İşletme Ekle';
+        }
+
+        localStorage.setItem('deva_companies', JSON.stringify(companies));
+        this.reset();
+        document.getElementById('processContainer').innerHTML = '';
+        document.getElementById('extraContainer').innerHTML = '';
+        renderCompanies();
+    });
+
+    // İşletmeleri Listele
+    function renderCompanies() {
+        const list = document.getElementById('companyList');
+        list.innerHTML = '';
+
+        if(companies.length === 0) {
+            list.innerHTML = '<p>Henüz eklenmiş bir işletme yok.</p>';
+            return;
+        }
+
+        companies.forEach((comp, index) => {
+            const div = document.createElement('div');
+            div.className = 'company-item';
+            div.innerHTML = `
+                <div onclick="showDetails(${index})" style="flex-grow: 1;">
+                    <strong>${comp.name}</strong> <br>
+                    <small>Kazanan: ${comp.winner} | Toplam Tutar: ${comp.totalPrice} TL</small>
+                </div>
+                <div class="actions">
+                    <button class="btn btn-dark" onclick="manageCompany(event, ${index})">Yönet</button>
+                    <button class="btn btn-danger" onclick="deleteCompany(event, ${index})">Sil</button>
+                </div>
+            `;
+            list.appendChild(div);
+        });
+    }
+
+    // Detayları Göster (Tıklayınca)
+    function showDetails(index) {
+        const comp = companies[index];
+        document.getElementById('modalTitle').innerText = comp.name;
+        document.getElementById('modalWinner').innerText = comp.winner;
+        document.getElementById('modalInfo').innerText = comp.details;
+
+        const procContainer = document.getElementById('modalProcesses');
+        procContainer.innerHTML = '';
+        comp.processes.forEach(p => {
+            procContainer.innerHTML += `
+                <div class="process-tag">
+                    <span>${p.name}</span>
+                    <strong>${p.price} TL</strong>
+                </div>
+            `;
+        });
+        document.getElementById('modalTotalPrice').innerText = `Toplam Tutar: ${comp.totalPrice} TL`;
+
+        const extraContainer = document.getElementById('modalExtras');
+        extraContainer.innerHTML = '';
+        comp.extras.forEach(e => {
+            extraContainer.innerHTML += `<p><strong>${e.key}:</strong> ${e.val}</p>`;
+        });
+
+        document.getElementById('detailModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+        document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    // Yönet (Düzenle)
+    function manageCompany(e, index) {
+        e.stopPropagation();
+        const comp = companies[index];
+
+        // Gizli paneli aç
+        document.getElementById('addCompanyPanel').classList.remove('hidden');
+
+        document.getElementById('editIndex').value = index;
+        document.getElementById('formTitle').innerText = 'İşletmeyi Yönet / Düzenle: ' + comp.name;
+        document.getElementById('compName').value = comp.name;
+        document.getElementById('winnerName').value = comp.winner;
+        document.getElementById('compDetails').value = comp.details;
+
+        document.getElementById('processContainer').innerHTML = '';
+        comp.processes.forEach(p => addProcessRow(p.name, p.price));
+
+        document.getElementById('extraContainer').innerHTML = '';
+        comp.extras.forEach(e => addExtraRow(e.key, e.val));
+
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // Sil
+    function deleteCompany(e, index) {
+        e.stopPropagation();
+        if (confirm('Bu işletmeyi silmek istediğinize emin misiniz?')) {
+            companies.splice(index, 1);
+            localStorage.setItem('deva_companies', JSON.stringify(companies));
+            renderCompanies();
+        }
+    }
+</script>
+
+</body>
+</html>
